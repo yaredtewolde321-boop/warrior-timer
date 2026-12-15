@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Home Warrior Timer</title>
+<meta name="claude:search" content="A phone workout timer for a home bodyweight plan with two sessions, Workout A and Workout B. It shows the current exercise and set, starts a 75 second rest when you tap Set done, and runs timed holds like planks. Beeps and vibrates when rest ends. Similar to an interval timer or gym set tracker.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1f6b4f">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#f3f1ea;--card:#fff;--ink:#17231f;--mute:#5d6b65;--acc:#1f6b4f;--accink:#fff;--rest:#c8452a;--line:#d9d6ca;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101a17;--card:#18261f;--ink:#eef0e6;--mute:#9fb0a6;--acc:#f2b632;--accink:#1a1405;--rest:#ff7a59;--line:#2a3b33}}
+:root[data-theme="dark"]{--bg:#101a17;--card:#18261f;--ink:#eef0e6;--mute:#9fb0a6;--acc:#f2b632;--accink:#1a1405;--rest:#ff7a59;--line:#2a3b33}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+main{max-width:480px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:4px 0 12px}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tabs button{flex:1;padding:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;font-size:16px;font-weight:700}
+.tabs button[aria-pressed="true"]{border-color:var(--acc);background:var(--acc);color:var(--accink)}
+label.opt{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mute);margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;text-align:center}
+.prog{font-size:14px;color:var(--mute);margin-bottom:8px}
+.name{font-size:28px;font-weight:800;line-height:1.15;margin:4px 0}
+.target{font-size:16px;color:var(--mute)}
+.big{font-size:88px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1;margin:18px 0}
+.rest .big{color:var(--rest)}
+.go{width:100%;padding:22px;border:0;border-radius:16px;background:var(--acc);color:var(--accink);font-size:22px;font-weight:800;margin-top:10px}
+.sec{width:100%;padding:14px;border:2px solid var(--line);border-radius:14px;background:transparent;color:var(--ink);font-size:16px;font-weight:600;margin-top:10px}
+.row{display:flex;gap:8px}
+button:focus-visible{outline:3px solid var(--rest);outline-offset:2px}
+.next{margin-top:14px;font-size:14px;color:var(--mute)}
+.list{margin:14px 0 0;padding:0;list-style:none;font-size:14px;color:var(--mute);text-align:left}
+.list li{padding:6px 0;border-top:1px solid var(--line)}
+.list li.done{text-decoration:line-through;opacity:.6}
+.list li.now{color:var(--ink);font-weight:700}
+</style>
+</head>
+<body>
+<main>
+<h1>Home Warrior Timer</h1>
+<div class="tabs" role="group" aria-label="Choose workout">
+<button id="tA" aria-pressed="true">Workout A</button>
+<button id="tB" aria-pressed="false">Workout B</button>
+</div>
+<label class="opt" id="optWrap"><input type="checkbox" id="optLat"> Add 2 sets of lateral raises to Workout A</label>
+<div class="card" id="view"></div>
+<ul class="list" id="list"></ul>
+</main>
+<script>
+var W={
+A:[
+["Wide Push-Ups",3,"As many as you can"],
+["Diamond Push-Ups",3,"As many as you can"],
+["Decline Push-Ups",3,"As many as you can"],
+["Chair Dips",3,"As many as you can"],
+["Lateral Raises",2,"12–15 reps","lat"],
+["Lying Leg Raises",3,"15–20 reps"],
+["Plank Shoulder Taps",3,"Hold 45 sec",45]],
+B:[
+["Pike Push-Ups",3,"8–12 reps"],
+["Lateral Raises",3,"12–15 reps"],
+["Doorframe Curls / Towel Rows",3,"As many as you can"],
+["Reverse Plank Hold",3,"Hold 45 sec",45],
+["Bicycle Crunches",3,"20 per side"],
+["Side Plank Hip Lifts",3,"12 per side"]]
+};
+var REST=75,wk="A",steps=[],i=0,mode="idle",end=0,tick=null,ctx=null;
+var view=document.getElementById("view"),list=document.getElementById("list");
+
+function build(){
+  steps=[];
+  W[wk].forEach(function(e){
+    if(e[3]==="lat"&&!document.getElementById("optLat").checked)return;
+    for(var s=1;s<=e[1];s++)steps.push({n:e[0],s:s,of:e[1],t:e[2],hold:typeof e[3]==="number"?e[3]:0});
+  });
+  i=0;mode="idle";stop();render();
+}
+function stop(){if(tick){clearInterval(tick);tick=null}}
+function beep(f,d){
+  try{
+    ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();
+    var o=ctx.createOscillator(),g=ctx.createGain();
+    o.frequency.value=f;g.gain.value=.25;o.connect(g);g.connect(ctx.destination);
+    o.start();o.stop(ctx.currentTime+d);
+  }catch(e){}
+  try{navigator.vibrate&&navigator.vibrate(d*1000)}catch(e){}
+}
+function countdown(sec,cb){
+  stop();end=Date.now()+sec*1000;var last=-1;
+  tick=setInterval(function(){
+    var left=Math.ceil((end-Date.now())/1000);
+    if(left!==last){last=left;if(left>0&&left<=3)beep(660,.12);paint(left)}
+    if(left<=0){stop();beep(880,.6);cb()}
+  },200);
+  paint(sec);
+}
+function paint(left){var b=document.getElementById("big");if(b)b.textContent=left}
+function startWork(){ // first tap also unlocks audio
+  var st=steps[i];
+  if(st.hold){mode="hold";render();countdown(st.hold,afterSet)}
+}
+function afterSet(){
+  if(i>=steps.length-1){mode="done";stop();render();return}
+  mode="rest";render();
+  countdown(REST,function(){i++;mode="idle";render()});
+}
+function setDone(){beep(440,.08);afterSet()}
+function adj(d){if(mode!=="rest")return;end+=d*1000;paint(Math.max(0,Math.ceil((end-Date.now())/1000)))}
+function skipRest(){stop();i++;mode="idle";render()}
+
+function render(){
+  var st=steps[i],h="";
+  if(mode==="done"){
+    h='<div class="name">Workout done</div><p class="target">Write your reps in your tracker, then eat protein and carbs within an hour.</p><button class="go" id="again">Start over</button>';
+  }else if(mode==="rest"){
+    var nx=steps[i+1];
+    h='<div class="rest"><div class="prog">Rest</div><div class="big" id="big">'+REST+'</div></div>'+
+      '<div class="next">Next: '+nx.n+', set '+nx.s+' of '+nx.of+'</div>'+
+      '<div class="row"><button class="sec" id="m15">−15 sec</button><button class="sec" id="p15">+15 sec</button></div>'+
+      '<button class="sec" id="skip">Skip rest</button>';
+  }else if(mode==="hold"){
+    h='<div class="prog">'+st.n+' · set '+st.s+' of '+st.of+'</div><div class="big" id="big">'+st.hold+'</div><p class="target">Hold steady</p><button class="sec" id="endhold">End hold early</button>';
+  }else{
+    h='<div class="prog">Set '+st.s+' of '+st.of+'</div><div class="name">'+st.n+'</div><div class="target">'+st.t+'</div>'+
+      (st.hold?'<button class="go" id="start">Start hold</button>':'<button class="go" id="done">Set done</button>');
+  }
+  view.innerHTML=h;
+  var q=function(id){return document.getElementById(id)};
+  if(q("again"))q("again").onclick=build;
+  if(q("m15"))q("m15").onclick=function(){adj(-15)};
+  if(q("p15"))q("p15").onclick=function(){adj(15)};
+  if(q("skip"))q("skip").onclick=skipRest;
+  if(q("endhold"))q("endhold").onclick=function(){stop();afterSet()};
+  if(q("start"))q("start").onclick=function(){beep(440,.08);startWork()};
+  if(q("done"))q("done").onclick=setDone;
+  var seen={},li="";
+  steps.forEach(function(x,k){
+    if(seen[x.n])return;seen[x.n]=1;
+    var cls=(steps[i]&&steps[i].n===x.n&&mode!=="done")?"now":(k<i||mode==="done"?"done":"");
+    li+='<li class="'+cls+'">'+x.n+' — '+x.of+' sets</li>';
+  });
+  list.innerHTML=li;
+}
+function pick(w){wk=w;
+  document.getElementById("tA").setAttribute("aria-pressed",w==="A");
+  document.getElementById("tB").setAttribute("aria-pressed",w==="B");
+  document.getElementById("optWrap").style.display=w==="A"?"flex":"none";
+  build();}
+document.getElementById("tA").onclick=function(){pick("A")};
+document.getElementById("tB").onclick=function(){pick("B")};
+document.getElementById("optLat").onchange=build;
+try{if(navigator.wakeLock)document.addEventListener("click",function(){navigator.wakeLock.request("screen").catch(function(){})},{once:true})}catch(e){}
+build();
+if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){})}
+</script>
+</body>
+</html>
