@@ -38,11 +38,17 @@ button:focus-visible{outline:3px solid var(--rest);outline-offset:2px}
 .list li{padding:6px 0;border-top:1px solid var(--line)}
 .list li.done{text-decoration:line-through;opacity:.6}
 .list li.now{color:var(--ink);font-weight:700}
+.themes{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.themes button{padding:8px 12px;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;font-size:14px;font-weight:600}
+.themes button[aria-pressed="true"]{border-color:var(--acc);background:var(--acc);color:var(--accink)}
+:root[data-theme="ocean"]{--bg:#0e1b2c;--card:#15283f;--ink:#e8f1fb;--mute:#9bb3cc;--acc:#4aa8ff;--accink:#06182b;--rest:#ff8a5c;--line:#25405e}
+:root[data-theme="sunset"]{--bg:#2a1620;--card:#3a1f2c;--ink:#fdeee6;--mute:#d0a9a6;--acc:#ff9f45;--accink:#2a1205;--rest:#ff5d73;--line:#553141}
 </style>
 </head>
 <body>
 <main>
 <h1>Home Warrior Timer</h1>
+<div class="themes" id="themes" role="group" aria-label="Theme"></div>
 <div class="tabs" role="group" aria-label="Choose workout">
 <button id="tA" aria-pressed="true">Workout A</button>
 <button id="tB" aria-pressed="false">Workout B</button>
@@ -155,6 +161,17 @@ document.getElementById("tA").onclick=function(){pick("A")};
 document.getElementById("tB").onclick=function(){pick("B")};
 document.getElementById("optLat").onchange=build;
 try{if(navigator.wakeLock)document.addEventListener("click",function(){navigator.wakeLock.request("screen").catch(function(){})},{once:true})}catch(e){}
+var TH=[["auto","Auto"],["light","Light"],["dark","Dark"],["ocean","Ocean"],["sunset","Sunset"]];
+function applyTheme(t,save){
+  var r=document.documentElement;
+  if(t==="auto")r.removeAttribute("data-theme");else r.setAttribute("data-theme",t);
+  if(save){try{localStorage.setItem("wt-theme",t)}catch(e){}}
+  var h="";TH.forEach(function(x){h+='<button data-t="'+x[0]+'" aria-pressed="'+(x[0]===t)+'">'+x[1]+'</button>'});
+  document.getElementById("themes").innerHTML=h;
+  document.querySelectorAll("#themes button").forEach(function(b){b.onclick=function(){applyTheme(b.getAttribute("data-t"),true)}});
+}
+var saved="auto";try{saved=localStorage.getItem("wt-theme")||"auto"}catch(e){}
+applyTheme(saved,false);
 build();
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){})}
 </script>
