@@ -3,47 +3,68 @@
 <head>
 <meta charset="utf-8">
 <title>Home Warrior Timer</title>
-<meta name="claude:search" content="A phone workout timer for a home bodyweight plan with two sessions, Workout A and Workout B. It shows the current exercise and set, starts a 75 second rest when you tap Set done, and runs timed holds like planks. Beeps and vibrates when rest ends. Similar to an interval timer or gym set tracker.">
+<meta name="claude:search" content="A phone workout timer for a home bodyweight plan with Workout A and Workout B. Picks the workout by weekday, counts sets, runs a ring countdown for rest and holds, and beeps when rest ends. Works offline as an installed web app.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#1f6b4f">
+<meta name="theme-color" content="#0b1210">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
-:root{--bg:#f3f1ea;--card:#fff;--ink:#17231f;--mute:#5d6b65;--acc:#1f6b4f;--accink:#fff;--rest:#c8452a;--line:#d9d6ca;
+@font-face{font-family:"SG";src:url(sg-500.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"SG";src:url(sg-700.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{--bg:#f4f4ee;--card:#fff;--ink:#111a16;--mute:#66726c;--acc:#138a5b;--acc2:#1fb97a;--accink:#fff;--rest:#e0502e;--line:#e3e2d9;--glow:rgba(31,185,122,.18);
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101a17;--card:#18261f;--ink:#eef0e6;--mute:#9fb0a6;--acc:#f2b632;--accink:#1a1405;--rest:#ff7a59;--line:#2a3b33}}
-:root[data-theme="dark"]{--bg:#101a17;--card:#18261f;--ink:#eef0e6;--mute:#9fb0a6;--acc:#f2b632;--accink:#1a1405;--rest:#ff7a59;--line:#2a3b33}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1210;--card:#131d19;--ink:#eef3ee;--mute:#8fa39a;--acc:#f2b632;--acc2:#ffd166;--accink:#1a1405;--rest:#ff7a59;--line:#22312a;--glow:rgba(242,182,50,.14)}}
+:root[data-theme="dark"]{--bg:#0b1210;--card:#131d19;--ink:#eef3ee;--mute:#8fa39a;--acc:#f2b632;--acc2:#ffd166;--accink:#1a1405;--rest:#ff7a59;--line:#22312a;--glow:rgba(242,182,50,.14)}
+:root[data-theme="ocean"]{--bg:#0a1626;--card:#11233a;--ink:#e8f1fb;--mute:#8fb0cf;--acc:#3ea0ff;--acc2:#7cc4ff;--accink:#04162b;--rest:#ff8a5c;--line:#1f3a58;--glow:rgba(62,160,255,.16)}
+:root[data-theme="sunset"]{--bg:#1f111a;--card:#2f1a27;--ink:#fdeee6;--mute:#cfa3a3;--acc:#ff8a3d;--acc2:#ffb36b;--accink:#2a1205;--rest:#ff5d73;--line:#4a2a3b;--glow:rgba(255,138,61,.16)}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
-main{max-width:480px;margin:0 auto;padding:16px}
-h1{font-size:20px;margin:4px 0 12px}
-.tabs{display:flex;gap:8px;margin-bottom:12px}
-.tabs button{flex:1;padding:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;font-size:16px;font-weight:700}
-.tabs button[aria-pressed="true"]{border-color:var(--acc);background:var(--acc);color:var(--accink)}
-label.opt{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mute);margin-bottom:12px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;text-align:center}
-.prog{font-size:14px;color:var(--mute);margin-bottom:8px}
-.name{font-size:28px;font-weight:800;line-height:1.15;margin:4px 0}
-.target{font-size:16px;color:var(--mute)}
-.big{font-size:88px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1;margin:18px 0}
-.rest .big{color:var(--rest)}
-.go{width:100%;padding:22px;border:0;border-radius:16px;background:var(--acc);color:var(--accink);font-size:22px;font-weight:800;margin-top:10px}
-.sec{width:100%;padding:14px;border:2px solid var(--line);border-radius:14px;background:transparent;color:var(--ink);font-size:16px;font-weight:600;margin-top:10px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;color:var(--ink);font-family:"SG",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-weight:500;background:radial-gradient(120% 60% at 50% -10%,var(--glow),transparent 60%) var(--bg) no-repeat}
+main{max-width:480px;margin:0 auto;padding:20px 16px 32px}
+h1{font-size:15px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);margin:4px 2px 14px}
+.today{font-size:17px;line-height:1.35;margin:0 2px 16px;color:var(--mute)}
+.today b{color:var(--ink);font-weight:700;font-size:26px;display:block;letter-spacing:-.02em;margin-bottom:2px}
+.themes{display:flex;gap:6px;overflow-x:auto;margin:0 0 14px;padding-bottom:2px;scrollbar-width:none}
+.themes::-webkit-scrollbar{display:none}
+.themes button{flex:none;padding:7px 13px;border:1px solid var(--line);background:transparent;color:var(--mute);border-radius:999px;font:inherit;font-size:13px}
+.themes button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs{display:flex;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:4px;margin-bottom:12px}
+.tabs button{flex:1;padding:12px;border:0;background:transparent;color:var(--mute);border-radius:12px;font:inherit;font-size:16px;font-weight:700}
+.tabs button[aria-pressed="true"]{background:linear-gradient(135deg,var(--acc),var(--acc2));color:var(--accink)}
+label.opt{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--mute);margin:0 2px 14px}
+label.opt input{accent-color:var(--acc);width:18px;height:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:28px;padding:22px 20px 20px;text-align:center;box-shadow:0 18px 50px -24px var(--glow)}
+.bar{height:6px;border-radius:9px;background:var(--line);overflow:hidden;margin-bottom:22px}
+.bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .3s}
+.lbl{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
+.name{font-size:34px;font-weight:700;line-height:1.08;letter-spacing:-.03em;margin:10px 0 10px}
+.pill{display:inline-block;padding:7px 14px;border-radius:999px;background:var(--bg);border:1px solid var(--line);font-size:15px;color:var(--mute)}
+.dots{display:flex;gap:8px;justify-content:center;margin:20px 0 4px}
+.dots span{width:34px;height:8px;border-radius:9px;background:var(--line)}
+.dots span.on{background:var(--acc)}
+.dots span.cur{background:linear-gradient(90deg,var(--acc),var(--acc2))}
+.go{width:100%;padding:22px;border:0;border-radius:20px;background:linear-gradient(135deg,var(--acc),var(--acc2));color:var(--accink);font:inherit;font-size:22px;font-weight:700;letter-spacing:-.01em;margin-top:22px}
+.go:active{transform:scale(.98)}
+.sec{width:100%;padding:15px;border:1px solid var(--line);border-radius:16px;background:transparent;color:var(--ink);font:inherit;font-size:16px;margin-top:10px}
 .row{display:flex;gap:8px}
-button:focus-visible{outline:3px solid var(--rest);outline-offset:2px}
-.next{margin-top:14px;font-size:14px;color:var(--mute)}
-.list{margin:14px 0 0;padding:0;list-style:none;font-size:14px;color:var(--mute);text-align:left}
-.list li{padding:6px 0;border-top:1px solid var(--line)}
-.list li.done{text-decoration:line-through;opacity:.6}
+.ring{position:relative;width:min(68vw,250px);margin:6px auto 4px}
+.ring svg{width:100%;display:block}
+.ring circle{fill:none;stroke-width:9}
+.trk{stroke:var(--line)}
+.prg{stroke:var(--acc);stroke-linecap:round;transition:stroke-dashoffset .25s linear}
+.rest .prg{stroke:var(--rest)}
+.ring .big{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:76px;font-weight:700;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.rest .big{color:var(--rest)}
+.next{margin-top:12px;font-size:15px;color:var(--mute)}
+.list{margin:18px 0 0;padding:0;list-style:none;font-size:15px}
+.list li{display:flex;gap:12px;align-items:center;padding:12px 4px;border-top:1px solid var(--line);color:var(--mute)}
+.list li::before{content:"";width:10px;height:10px;border-radius:50%;border:2px solid var(--line);flex:none}
 .list li.now{color:var(--ink);font-weight:700}
-.themes{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
-.themes button{padding:8px 12px;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;font-size:14px;font-weight:600}
-.themes button[aria-pressed="true"]{border-color:var(--acc);background:var(--acc);color:var(--accink)}
-:root[data-theme="ocean"]{--bg:#0e1b2c;--card:#15283f;--ink:#e8f1fb;--mute:#9bb3cc;--acc:#4aa8ff;--accink:#06182b;--rest:#ff8a5c;--line:#25405e}
-:root[data-theme="sunset"]{--bg:#2a1620;--card:#3a1f2c;--ink:#fdeee6;--mute:#d0a9a6;--acc:#ff9f45;--accink:#2a1205;--rest:#ff5d73;--line:#553141}
-.today{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--acc);border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:15px;font-weight:600}
+.list li.now::before{border-color:var(--acc);background:var(--acc)}
+.list li.done{opacity:.55}
+.list li.done::before{content:"✓";width:auto;height:auto;border:0;font-size:14px;color:var(--acc);font-weight:700}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -77,7 +98,7 @@ B:[
 ["Bicycle Crunches",3,"20 per side"],
 ["Side Plank Hip Lifts",3,"12 per side"]]
 };
-var REST=75,wk="A",steps=[],i=0,mode="idle",end=0,tick=null,ctx=null;
+var REST=75,wk="A",steps=[],i=0,mode="idle",end=0,total=1,tick=null,ctx=null,CIRC=553;
 var view=document.getElementById("view"),list=document.getElementById("list");
 
 function build(){
@@ -99,7 +120,7 @@ function beep(f,d){
   try{navigator.vibrate&&navigator.vibrate(d*1000)}catch(e){}
 }
 function countdown(sec,cb){
-  stop();end=Date.now()+sec*1000;var last=-1;
+  stop();total=sec;end=Date.now()+sec*1000;var last=-1;
   tick=setInterval(function(){
     var left=Math.ceil((end-Date.now())/1000);
     if(left!==last){last=left;if(left>0&&left<=3)beep(660,.12);paint(left)}
@@ -107,34 +128,36 @@ function countdown(sec,cb){
   },200);
   paint(sec);
 }
-function paint(left){var b=document.getElementById("big");if(b)b.textContent=left}
-function startWork(){ // first tap also unlocks audio
-  var st=steps[i];
-  if(st.hold){mode="hold";render();countdown(st.hold,afterSet)}
+function paint(left){
+  var b=document.getElementById("big"),r=document.getElementById("ring");
+  if(b)b.textContent=Math.max(0,left);
+  if(r)r.style.strokeDashoffset=CIRC*(1-Math.min(1,Math.max(0,left)/total));
 }
+function startWork(){var st=steps[i];if(st.hold){mode="hold";render();countdown(st.hold,afterSet)}}
 function afterSet(){
   if(i>=steps.length-1){mode="done";stop();render();return}
   mode="rest";render();
   countdown(REST,function(){i++;mode="idle";render()});
 }
 function setDone(){beep(440,.08);afterSet()}
-function adj(d){if(mode!=="rest")return;end+=d*1000;paint(Math.max(0,Math.ceil((end-Date.now())/1000)))}
+function adj(d){if(mode!=="rest")return;end+=d*1000;total=Math.max(total,Math.ceil((end-Date.now())/1000));paint(Math.ceil((end-Date.now())/1000))}
 function skipRest(){stop();i++;mode="idle";render()}
+function ring(){return '<div class="ring"><svg viewBox="0 0 200 200"><circle class="trk" cx="100" cy="100" r="88"/><circle class="prg" id="ring" cx="100" cy="100" r="88" stroke-dasharray="'+CIRC+'" stroke-dashoffset="0" transform="rotate(-90 100 100)"/></svg><div class="big" id="big"></div></div>'}
 
 function render(){
-  var st=steps[i],h="";
+  var st=steps[i],h="",pct=mode==="done"?100:Math.round(i/steps.length*100);
+  var bar='<div class="bar"><i style="width:'+pct+'%"></i></div>';
   if(mode==="done"){
-    h='<div class="name">Workout done</div><p class="target">Write your reps in your tracker, then eat protein and carbs within an hour.</p><button class="go" id="again">Start over</button>';
+    h=bar+'<div class="name">Workout done</div><span class="pill">Eat protein and carbs within an hour</span><button class="go" id="again">Start over</button>';
   }else if(mode==="rest"){
     var nx=steps[i+1];
-    h='<div class="rest"><div class="prog">Rest</div><div class="big" id="big">'+REST+'</div></div>'+
-      '<div class="next">Next: '+nx.n+', set '+nx.s+' of '+nx.of+'</div>'+
-      '<div class="row"><button class="sec" id="m15">−15 sec</button><button class="sec" id="p15">+15 sec</button></div>'+
-      '<button class="sec" id="skip">Skip rest</button>';
+    h=bar+'<div class="rest"><div class="lbl">Rest</div>'+ring()+'</div><div class="next">Next: '+nx.n+' · set '+nx.s+' of '+nx.of+'</div>'+
+      '<div class="row"><button class="sec" id="m15">−15 sec</button><button class="sec" id="p15">+15 sec</button></div><button class="sec" id="skip">Skip rest</button>';
   }else if(mode==="hold"){
-    h='<div class="prog">'+st.n+' · set '+st.s+' of '+st.of+'</div><div class="big" id="big">'+st.hold+'</div><p class="target">Hold steady</p><button class="sec" id="endhold">End hold early</button>';
+    h=bar+'<div class="lbl">'+st.n+' · set '+st.s+' of '+st.of+'</div>'+ring()+'<button class="sec" id="endhold">End hold early</button>';
   }else{
-    h='<div class="prog">Set '+st.s+' of '+st.of+'</div><div class="name">'+st.n+'</div><div class="target">'+st.t+'</div>'+
+    var d="";for(var k=1;k<=st.of;k++)d+='<span class="'+(k<st.s?"on":(k===st.s?"cur":""))+'"></span>';
+    h=bar+'<div class="lbl">Set '+st.s+' of '+st.of+'</div><div class="name">'+st.n+'</div><span class="pill">'+st.t+'</span><div class="dots">'+d+'</div>'+
       (st.hold?'<button class="go" id="start">Start hold</button>':'<button class="go" id="done">Set done</button>');
   }
   view.innerHTML=h;
@@ -146,6 +169,7 @@ function render(){
   if(q("endhold"))q("endhold").onclick=function(){stop();afterSet()};
   if(q("start"))q("start").onclick=function(){beep(440,.08);startWork()};
   if(q("done"))q("done").onclick=setDone;
+  if(mode==="rest"||mode==="hold")paint(Math.ceil((end-Date.now())/1000));
   var seen={},li="";
   steps.forEach(function(x,k){
     if(seen[x.n])return;seen[x.n]=1;
@@ -177,7 +201,7 @@ applyTheme(saved,false);
 var DAYS=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 var PLAN={0:["A","Rest, or an optional abs-only session. Next: Workout A on Tuesday."],1:["A","Rest day. Next: Workout A tomorrow."],2:["A","Workout A today."],3:["B","Rest day. Next: Workout B tomorrow."],4:["B","Workout B today."],5:["A","Active recovery today: stretching and light walking. Next: Workout A tomorrow."],6:["A","Workout A today."]};
 var dn=new Date().getDay();
-document.getElementById("today").textContent=DAYS[dn]+": "+PLAN[dn][1]+" You can switch workouts with the buttons below.";
+document.getElementById("today").innerHTML="<b>"+DAYS[dn]+"</b>"+PLAN[dn][1]+" Use the buttons below to switch.";
 pick(PLAN[dn][0]);
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){})}
 </script>
