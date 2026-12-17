@@ -43,11 +43,13 @@ button:focus-visible{outline:3px solid var(--rest);outline-offset:2px}
 .themes button[aria-pressed="true"]{border-color:var(--acc);background:var(--acc);color:var(--accink)}
 :root[data-theme="ocean"]{--bg:#0e1b2c;--card:#15283f;--ink:#e8f1fb;--mute:#9bb3cc;--acc:#4aa8ff;--accink:#06182b;--rest:#ff8a5c;--line:#25405e}
 :root[data-theme="sunset"]{--bg:#2a1620;--card:#3a1f2c;--ink:#fdeee6;--mute:#d0a9a6;--acc:#ff9f45;--accink:#2a1205;--rest:#ff5d73;--line:#553141}
+.today{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--acc);border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:15px;font-weight:600}
 </style>
 </head>
 <body>
 <main>
 <h1>Home Warrior Timer</h1>
+<div class="today" id="today"></div>
 <div class="themes" id="themes" role="group" aria-label="Theme"></div>
 <div class="tabs" role="group" aria-label="Choose workout">
 <button id="tA" aria-pressed="true">Workout A</button>
@@ -172,7 +174,11 @@ function applyTheme(t,save){
 }
 var saved="auto";try{saved=localStorage.getItem("wt-theme")||"auto"}catch(e){}
 applyTheme(saved,false);
-build();
+var DAYS=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+var PLAN={0:["A","Rest, or an optional abs-only session. Next: Workout A on Tuesday."],1:["A","Rest day. Next: Workout A tomorrow."],2:["A","Workout A today."],3:["B","Rest day. Next: Workout B tomorrow."],4:["B","Workout B today."],5:["A","Active recovery today: stretching and light walking. Next: Workout A tomorrow."],6:["A","Workout A today."]};
+var dn=new Date().getDay();
+document.getElementById("today").textContent=DAYS[dn]+": "+PLAN[dn][1]+" You can switch workouts with the buttons below.";
+pick(PLAN[dn][0]);
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){})}
 </script>
 </body>
