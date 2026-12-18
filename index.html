@@ -65,6 +65,14 @@ label.opt input{accent-color:var(--acc);width:18px;height:18px}
 .list li.done{opacity:.55}
 .list li.done::before{content:"✓";width:auto;height:auto;border:0;font-size:14px;color:var(--acc);font-weight:700}
 button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.num{width:100%;font:inherit;font-size:84px;font-weight:700;letter-spacing:-.05em;text-align:center;border:0;background:transparent;color:var(--ink);margin:8px 0 6px;outline:none}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px;margin-top:12px}
+.panel[hidden]{display:none}
+.ex{padding:12px 0;border-top:1px solid var(--line);font-size:14px;color:var(--mute);line-height:1.6}
+.ex b{display:block;color:var(--ink);font-size:16px}
+.up{color:var(--acc);font-weight:700}.down{color:var(--rest);font-weight:700}
+.panel input[type=date]{font:inherit;font-size:15px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.msg{font-size:14px;color:var(--acc);margin-top:8px;min-height:18px}
 </style>
 </head>
 <body>
@@ -79,6 +87,8 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 <label class="opt" id="optWrap"><input type="checkbox" id="optLat"> Add 2 sets of lateral raises to Workout A</label>
 <div class="card" id="view"></div>
 <ul class="list" id="list"></ul>
+<button class="sec" id="histBtn">Progress &amp; share</button>
+<div class="panel" id="hist" hidden></div>
 </main>
 <script>
 var W={
@@ -99,7 +109,20 @@ B:[
 ["Side Plank Hip Lifts",3,"12 per side"]]
 };
 var REST=75,wk="A",steps=[],i=0,mode="idle",end=0,total=1,tick=null,ctx=null,CIRC=553;
-var view=document.getElementById("view"),list=document.getElementById("list");
+var view=document.getElementById("view"),list=document.getElementById("list"),repVal=0;
+var LOG={start:"2026-12-17",sessions:[]};
+try{var raw=localStorage.getItem("wt-log");if(raw)LOG=JSON.parse(raw)}catch(e){}
+if(!LOG.start)LOG.start="2026-12-17";if(!LOG.sessions)LOG.sessions=[];
+function saveLog(){try{localStorage.setItem("wt-log",JSON.stringify(LOG))}catch(e){}}
+function ymd(d){d=d||new Date();return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
+var MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+function nice(s){var p=s.split("-");return MON[+p[1]-1]+" "+(+p[2])+", "+p[0]}
+function pd(s){var p=s.split("-");return new Date(+p[0],+p[1]-1,+p[2])}
+function repsOf(ss,n){return ss.sets.filter(function(x){return x.n===n}).sort(function(a,b){return a.s-b.s}).map(function(x){return x.r})}
+function lastFor(n){var t=ymd();for(var k=LOG.sessions.length-1;k>=0;k--){var ss=LOG.sessions[k];if(ss.date===t)continue;var r=repsOf(ss,n);if(r.length)return {date:ss.date,reps:r}}return null}
+function bestFor(n){var b=0;LOG.sessions.forEach(function(ss){ss.sets.forEach(function(x){if(x.n===n&&x.r>b)b=x.r})});return b}
+function saveReps(st,r){var t=ymd(),ss=null;LOG.sessions.forEach(function(x){if(x.date===t&&x.w===wk)ss=x});if(!ss){ss={date:t,w:wk,sets:[]};LOG.sessions.push(ss)}ss.sets=ss.sets.filter(function(x){return !(x.n===st.n&&x.s===st.s)});ss.sets.push({n:st.n,s:st.s,r:r});saveLog()}
+function lastLine(st){if(st.hold)return"";var lf=lastFor(st.n);return lf?'<div class="next">Last time ('+nice(lf.date)+'): '+lf.reps.join(" · ")+' · best '+bestFor(st.n)+'</div>':'<div class="next">First time: your numbers today become your target</div>'}
 
 function build(){
   steps=[];
@@ -139,7 +162,7 @@ function afterSet(){
   mode="rest";render();
   countdown(REST,function(){i++;mode="idle";render()});
 }
-function setDone(){beep(440,.08);afterSet()}
+function setDone(){beep(440,.08);var st=steps[i],lf=lastFor(st.n);repVal=lf?(lf.reps[st.s-1]!=null?lf.reps[st.s-1]:lf.reps[lf.reps.length-1]):10;mode="log";render()}
 function adj(d){if(mode!=="rest")return;end+=d*1000;total=Math.max(total,Math.ceil((end-Date.now())/1000));paint(Math.ceil((end-Date.now())/1000))}
 function skipRest(){stop();i++;mode="idle";render()}
 function ring(){return '<div class="ring"><svg viewBox="0 0 200 200"><circle class="trk" cx="100" cy="100" r="88"/><circle class="prg" id="ring" cx="100" cy="100" r="88" stroke-dasharray="'+CIRC+'" stroke-dashoffset="0" transform="rotate(-90 100 100)"/></svg><div class="big" id="big"></div></div>'}
@@ -153,11 +176,13 @@ function render(){
     var nx=steps[i+1];
     h=bar+'<div class="rest"><div class="lbl">Rest</div>'+ring()+'</div><div class="next">Next: '+nx.n+' · set '+nx.s+' of '+nx.of+'</div>'+
       '<div class="row"><button class="sec" id="m15">−15 sec</button><button class="sec" id="p15">+15 sec</button></div><button class="sec" id="skip">Skip rest</button>';
+  }else if(mode==="log"){
+    h=bar+'<div class="lbl">'+st.n+' · set '+st.s+' of '+st.of+'</div><div class="name">How many reps?</div><input class="num" id="num" type="number" inputmode="numeric" min="0" value="'+repVal+'"><div class="row"><button class="sec" data-d="-5">−5</button><button class="sec" data-d="-1">−1</button><button class="sec" data-d="1">+1</button><button class="sec" data-d="5">+5</button></div><button class="go" id="save">Save and rest</button><button class="sec" id="noreps">Skip logging</button>';
   }else if(mode==="hold"){
     h=bar+'<div class="lbl">'+st.n+' · set '+st.s+' of '+st.of+'</div>'+ring()+'<button class="sec" id="endhold">End hold early</button>';
   }else{
     var d="";for(var k=1;k<=st.of;k++)d+='<span class="'+(k<st.s?"on":(k===st.s?"cur":""))+'"></span>';
-    h=bar+'<div class="lbl">Set '+st.s+' of '+st.of+'</div><div class="name">'+st.n+'</div><span class="pill">'+st.t+'</span><div class="dots">'+d+'</div>'+
+    h=bar+'<div class="lbl">Set '+st.s+' of '+st.of+'</div><div class="name">'+st.n+'</div><span class="pill">'+st.t+'</span>'+lastLine(st)+'<div class="dots">'+d+'</div>'+
       (st.hold?'<button class="go" id="start">Start hold</button>':'<button class="go" id="done">Set done</button>');
   }
   view.innerHTML=h;
@@ -169,6 +194,9 @@ function render(){
   if(q("endhold"))q("endhold").onclick=function(){stop();afterSet()};
   if(q("start"))q("start").onclick=function(){beep(440,.08);startWork()};
   if(q("done"))q("done").onclick=setDone;
+  document.querySelectorAll("[data-d]").forEach(function(b){b.onclick=function(){var n=q("num");n.value=Math.max(0,(parseInt(n.value,10)||0)+parseInt(b.getAttribute("data-d"),10))}});
+  if(q("save"))q("save").onclick=function(){saveReps(st,Math.max(0,parseInt(q("num").value,10)||0));afterSet()};
+  if(q("noreps"))q("noreps").onclick=afterSet;
   if(mode==="rest"||mode==="hold")paint(Math.ceil((end-Date.now())/1000));
   var seen={},li="";
   steps.forEach(function(x,k){
@@ -186,6 +214,33 @@ function pick(w){wk=w;
 document.getElementById("tA").onclick=function(){pick("A")};
 document.getElementById("tB").onclick=function(){pick("B")};
 document.getElementById("optLat").onchange=build;
+function histText(){
+  var t="Home Warrior progress. Started: "+LOG.start+"\n";
+  LOG.sessions.forEach(function(ss){var by={},ord=[];ss.sets.forEach(function(x){if(!by[x.n]){by[x.n]=1;ord.push(x.n)}});
+    t+=ss.date+" Workout "+ss.w+": "+ord.map(function(n){return n+" "+repsOf(ss,n).join("/")}).join("; ")+"\n"});
+  return t}
+function histHTML(){
+  var order=[],seen={};LOG.sessions.forEach(function(ss){ss.sets.forEach(function(x){if(!seen[x.n]){seen[x.n]=1;order.push(x.n)}})});
+  var h='<div class="lbl">Start date</div><p><input type="date" id="startIn" value="'+LOG.start+'"></p>';
+  if(!order.length)h+='<div class="next">No reps saved yet. Finish a set and enter your reps.</div>';
+  order.forEach(function(n){
+    var rows=[];LOG.sessions.forEach(function(ss){var r=repsOf(ss,n);if(r.length)rows.push({d:ss.date,r:r})});
+    var tot=function(a){return a.reduce(function(x,y){return x+y},0)},tr="";
+    if(rows.length>1){var df=tot(rows[rows.length-1].r)-tot(rows[rows.length-2].r);tr=df>0?' <span class="up">▲ +'+df+'</span>':(df<0?' <span class="down">▼ '+df+'</span>':' =')}
+    h+='<div class="ex"><b>'+n+tr+'</b>'+rows.slice(-6).map(function(x){return nice(x.d)+': '+x.r.join(" · ")}).join("<br>")+'<br>Best set: '+bestFor(n)+'</div>'});
+  h+='<button class="go" id="copyBtn">Copy progress to share</button><button class="sec" id="dlBtn">Download backup</button><button class="sec" id="rsBtn">Restore backup</button><input type="file" id="rsFile" accept=".json,application/json" hidden><div class="msg" id="msg"></div>';
+  return h}
+function showHist(){
+  var el=document.getElementById("hist");el.innerHTML=histHTML();
+  var q=function(id){return document.getElementById(id)},say=function(m){q("msg").textContent=m};
+  q("startIn").onchange=function(){if(this.value){LOG.start=this.value;saveLog();say("Start date saved")}};
+  q("copyBtn").onclick=function(){var t=histText();
+    try{navigator.clipboard.writeText(t).then(function(){say("Copied. Paste it in your chat with Claude.")},function(){fb(t)})}catch(e){fb(t)}
+    function fb(t){var a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();try{document.execCommand("copy");say("Copied. Paste it in your chat with Claude.")}catch(e){say("Could not copy")}a.remove()}};
+  q("dlBtn").onclick=function(){var b=new Blob([JSON.stringify(LOG)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="warrior-backup-"+ymd()+".json";document.body.appendChild(a);a.click();a.remove();say("Backup downloaded")};
+  q("rsBtn").onclick=function(){q("rsFile").click()};
+  q("rsFile").onchange=function(){var f=this.files[0];if(!f)return;var r=new FileReader();r.onload=function(){try{var d=JSON.parse(r.result);if(!d.sessions)throw 0;LOG=d;if(!LOG.start)LOG.start="2026-12-17";saveLog();showHist();document.getElementById("msg").textContent="Backup restored"}catch(e){say("That file is not a valid backup")}};r.readAsText(f)}}
+document.getElementById("histBtn").onclick=function(){var el=document.getElementById("hist");el.hidden=!el.hidden;if(!el.hidden)showHist()};
 try{if(navigator.wakeLock)document.addEventListener("click",function(){navigator.wakeLock.request("screen").catch(function(){})},{once:true})}catch(e){}
 var TH=[["auto","Auto"],["light","Light"],["dark","Dark"],["ocean","Ocean"],["sunset","Sunset"]];
 function applyTheme(t,save){
@@ -201,7 +256,7 @@ applyTheme(saved,false);
 var DAYS=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 var PLAN={0:["A","Rest, or an optional abs-only session. Next: Workout A on Tuesday."],1:["A","Rest day. Next: Workout A tomorrow."],2:["A","Workout A today."],3:["B","Rest day. Next: Workout B tomorrow."],4:["B","Workout B today."],5:["A","Active recovery today: stretching and light walking. Next: Workout A tomorrow."],6:["A","Workout A today."]};
 var dn=new Date().getDay();
-document.getElementById("today").innerHTML="<b>"+DAYS[dn]+"</b>"+PLAN[dn][1]+" Use the buttons below to switch.";
+document.getElementById("today").innerHTML="<b>"+DAYS[dn]+"</b>"+PLAN[dn][1]+" Use the buttons below to switch."+(function(){var n=Math.round((pd(ymd())-pd(LOG.start))/864e5)+1;return n>0?"<br>Day "+n+" since you started ("+nice(LOG.start)+").":""})();
 pick(PLAN[dn][0]);
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){})}
 </script>
